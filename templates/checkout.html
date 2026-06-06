@@ -1,0 +1,560 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load format_money %}
+
+{% block title %}Thanh toán - Dat Shoes{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== PAGE ===== */
+.co-page { background:#f3f4f6; padding-bottom:48px; }
+.co-container { max-width:1100px; margin:0 auto; padding:0 16px; }
+
+/* Breadcrumb steps */
+.co-steps {
+  display:flex; align-items:center; gap:6px;
+  font-size:12px; padding:14px 0 20px; flex-wrap:wrap;
+}
+.co-steps a { color:var(--dee-red); text-decoration:none; }
+.co-steps a:hover { text-decoration:underline; }
+.co-steps span { color:#888; }
+.co-steps i { font-size:9px; color:#ccc; }
+
+/* 2-col grid */
+.co-layout {
+  display:grid;
+  grid-template-columns:1fr 380px;
+  gap:24px;
+  align-items:start;
+}
+@media(max-width:860px){ .co-layout { grid-template-columns:1fr; } }
+
+/* ─── LEFT: FORM ─── */
+.co-section {
+  background:white;
+  border:1px solid #e5e7eb;
+  padding:24px;
+  margin-bottom:16px;
+}
+.co-section-title {
+  font-size:16px; font-weight:700; color:#111;
+  margin-bottom:16px;
+}
+.co-login-hint {
+  font-size:12px; color:#666; margin-bottom:16px;
+}
+.co-login-hint a { color:var(--dee-red); text-decoration:none; font-weight:600; }
+.co-login-hint a:hover { text-decoration:underline; }
+
+/* Form fields */
+.co-field { margin-bottom:12px; }
+.co-field label { display:none; }
+.co-input {
+  width:100%; padding:11px 14px;
+  border:1px solid #ddd; border-radius:2px;
+  font-size:13px; color:#333; outline:none;
+  transition:border-color .15s; font-family:inherit;
+  background:white;
+}
+.co-input:focus { border-color:#999; }
+.co-input::placeholder { color:#aaa; }
+.co-input.error { border-color:#dc2626; }
+.co-field-error { font-size:11px; color:#dc2626; margin-top:3px; }
+
+.co-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.co-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+@media(max-width:540px){
+  .co-row, .co-row-3 { grid-template-columns:1fr; }
+}
+
+/* Select custom arrow */
+select.co-input {
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  padding-right:32px;
+}
+
+/* Action buttons */
+.co-actions {
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  margin-top:4px;
+}
+.btn-back-co {
+  font-size:12px; color:var(--dee-red); text-decoration:none;
+  display:flex; align-items:center; gap:4px;
+}
+.btn-back-co:hover { text-decoration:underline; }
+
+/* ─── RIGHT: ORDER SUMMARY ─── */
+.co-summary {
+  background:white; border:1px solid #e5e7eb;
+  position:sticky; top:80px;
+}
+.co-summary-items { padding:16px; border-bottom:1px solid #f0f0f0; }
+
+/* Item row */
+.co-item-row {
+  display:flex; align-items:center; gap:12px;
+  margin-bottom:14px;
+}
+.co-item-row:last-child { margin-bottom:0; }
+.co-item-img-wrap { position:relative; flex-shrink:0; }
+.co-item-img {
+  width:56px; height:56px; object-fit:contain;
+  background:#f8f8f8; border:1px solid #eee; padding:3px;
+}
+.co-item-badge {
+  position:absolute; top:-6px; right:-6px;
+  background:#888; color:white;
+  font-size:10px; font-weight:700;
+  width:18px; height:18px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+.co-item-name { flex:1; font-size:12px; color:#333; line-height:1.4; }
+.co-item-name span { display:block; color:#888; font-size:11px; }
+.co-item-price { font-size:13px; font-weight:600; color:#333; white-space:nowrap; }
+
+/* Coupon */
+.co-coupon { padding:14px 16px; border-bottom:1px solid #f0f0f0; }
+.co-coupon-row { display:flex; gap:8px; margin-bottom:8px; }
+.co-coupon-input {
+  flex:1; padding:9px 12px;
+  border:1px solid #ddd; border-radius:2px;
+  font-size:12px; outline:none;
+}
+.co-coupon-input:focus { border-color:#999; }
+.btn-apply-coupon {
+  padding:9px 16px;
+  background:#888; color:white; border:none;
+  font-size:12px; font-weight:600; cursor:pointer;
+  border-radius:2px; transition:background .2s;
+  white-space:nowrap;
+}
+.btn-apply-coupon:hover { background:#555; }
+.co-discount-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  border:1px dashed var(--dee-red); color:var(--dee-red);
+  font-size:11px; font-weight:600;
+  padding:4px 10px; border-radius:2px; margin-top:8px;
+  cursor:pointer;
+}
+.co-discount-badge:hover { background:#fff5f5; }
+
+/* Totals */
+.co-totals { padding:14px 16px; border-bottom:1px solid #f0f0f0; }
+.co-total-row {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:13px; color:#555; margin-bottom:8px;
+}
+.co-total-row .label { color:#888; }
+.co-total-row .dash { color:#bbb; }
+.co-grand-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding-top:10px; border-top:1px solid #f0f0f0; margin-top:4px;
+}
+.co-grand-row .gl { font-size:13px; color:#555; }
+.co-grand-row .gr { display:flex; align-items:baseline; gap:4px; }
+.co-grand-row .gr .currency { font-size:11px; color:#888; }
+.co-grand-row .gr .amount { font-size:20px; font-weight:800; color:#111; }
+
+/* ─── Payment labels ─── */
+.co-pay-label {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px;
+  border:1.5px solid #e5e7eb; border-radius:4px;
+  cursor:pointer; transition:border-color .15s;
+}
+.co-pay-label:hover { border-color:#ccc; }
+.co-pay-label.active { border-color:var(--dee-red); background:#fff5f5; }
+.co-pay-label input[type=radio] { accent-color:var(--dee-red); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="co-page">
+<div class="co-container">
+
+  <!-- Breadcrumb steps -->
+  <nav class="co-steps">
+    <a href="{% url 'cart:cart_detail' %}">Giỏ hàng</a>
+    <i class="fas fa-chevron-right"></i>
+    <span style="color:#111; font-weight:600;">Thông tin giao hàng</span>
+    <i class="fas fa-chevron-right"></i>
+    <span>Phương thức thanh toán</span>
+  </nav>
+
+  <div class="co-layout">
+
+    <!-- ════ LEFT: FORM ════ -->
+    <div>
+      <div class="co-section">
+        <div class="co-section-title">Thông tin giao hàng</div>
+
+        {% if not user.is_authenticated %}
+        <div class="co-login-hint">
+          Bạn đã có tài khoản? <a href="{% url 'accounts:login' %}?next={{ request.path }}">Đăng nhập</a>
+        </div>
+        {% endif %}
+
+        <form method="post" id="checkoutForm" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 14px;font-size:12px;margin-bottom:12px;border-radius:2px;">
+            {{ form.non_field_errors }}
+          </div>
+          {% endif %}
+
+          <!-- Họ và tên -->
+          <div class="co-field">
+            <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+            <input type="text" id="{{ form.full_name.id_for_label }}" name="full_name"
+                   class="co-input {% if form.full_name.errors %}error{% endif %}"
+                   placeholder="Họ và tên *" value="{{ form.full_name.value|default:'' }}" required>
+            {% if form.full_name.errors %}<div class="co-field-error">{{ form.full_name.errors|striptags }}</div>{% endif %}
+          </div>
+
+          <!-- Email + SĐT -->
+          <div class="co-row">
+            <div class="co-field">
+              <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+              <input type="email" id="{{ form.email.id_for_label }}" name="email"
+                     class="co-input {% if form.email.errors %}error{% endif %}"
+                     placeholder="Email *" value="{{ form.email.value|default:'' }}" required>
+              {% if form.email.errors %}<div class="co-field-error">{{ form.email.errors|striptags }}</div>{% endif %}
+            </div>
+            <div class="co-field">
+              <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+              <input type="tel" id="{{ form.phone.id_for_label }}" name="phone"
+                     class="co-input {% if form.phone.errors %}error{% endif %}"
+                     placeholder="Số điện thoại *" value="{{ form.phone.value|default:'' }}" required>
+              {% if form.phone.errors %}<div class="co-field-error">{{ form.phone.errors|striptags }}</div>{% endif %}
+            </div>
+          </div>
+
+          <!-- Địa chỉ -->
+          <div class="co-field">
+            <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+            <input type="text" id="{{ form.address.id_for_label }}" name="address"
+                   class="co-input {% if form.address.errors %}error{% endif %}"
+                   placeholder="Địa chỉ *" value="{{ form.address.value|default:'' }}" required>
+            {% if form.address.errors %}<div class="co-field-error">{{ form.address.errors|striptags }}</div>{% endif %}
+          </div>
+
+          <!-- Tỉnh / Quận -->
+          <div class="co-row" style="margin-bottom:12px;">
+            <select name="province" id="province_select" class="co-input">
+              <option value="">Tỉnh / thành</option>
+            </select>
+            <select name="district" id="district_select" class="co-input">
+              <option value="">Quận / huyện</option>
+            </select>
+          </div>
+
+          <!-- Ghi chú -->
+          <div class="co-field" style="margin-bottom:0;">
+            <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+            <textarea id="{{ form.note.id_for_label }}" name="note"
+                      class="co-input" rows="2"
+                      placeholder="Ghi chú (tùy chọn)">{{ form.note.value|default:'' }}</textarea>
+          </div>
+
+          <!-- Actions -->
+          <div class="co-actions" style="margin-top:16px;">
+            <a href="{% url 'cart:cart_detail' %}" class="btn-back-co">
+              <i class="fas fa-arrow-left" style="font-size:10px;"></i> Quay lại giỏ hàng
+            </a>
+          </div>
+        </form>
+      </div>
+    </div><!-- /left -->
+
+    <!-- ════ RIGHT: ORDER SUMMARY ════ -->
+    <div class="co-summary">
+
+      <!-- Items -->
+      <div class="co-summary-items">
+        {% for item in cart_items %}
+        <div class="co-item-row">
+          <div class="co-item-img-wrap">
+            {% if item.product.images.first %}
+            <img class="co-item-img" src="{{ item.product.images.first.image.url }}" alt="{{ item.product.name }}">
+            {% else %}
+            <img class="co-item-img" src="{% static 'images/no-image.jpg' %}" alt="{{ item.product.name }}">
+            {% endif %}
+            <span class="co-item-badge">{{ item.quantity }}</span>
+          </div>
+          <div class="co-item-name">{{ item.product.name }}</div>
+          <div class="co-item-price">{{ item.subtotal|vnd }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Coupon -->
+      <div class="co-coupon">
+        <div class="co-coupon-row" id="couponInputRow" {% if voucher %}style="display:none;"{% endif %}>
+          <input type="text" class="co-coupon-input" id="couponInput"
+                 placeholder="Mã giảm giá"
+                 value="{{ voucher_code|default:'' }}"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();applyCoupon();}">
+          <button class="btn-apply-coupon" id="btnApply" onclick="applyCoupon()">Sử dụng</button>
+        </div>
+        <div id="couponError" style="font-size:11px;color:#dc2626;margin-top:4px;display:none;"></div>
+        <div id="discountBadge"
+             style="{% if not voucher %}display:none;{% endif %}"
+             class="co-discount-badge">
+          <i class="fas fa-tag" style="font-size:10px;"></i>
+          <span id="discountLabel">
+            {% if voucher %}{{ voucher.description|default:voucher.code }}{% endif %}
+          </span>
+          <i class="fas fa-times" style="font-size:9px;margin-left:6px;cursor:pointer;"
+             onclick="removeCoupon()" title="Bỏ mã"></i>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <div class="co-totals">
+        <div class="co-total-row">
+          <span class="label">Tạm tính</span>
+          <span id="subtotalDisplay">{{ total|vnd }}</span>
+        </div>
+        <div class="co-total-row" id="discountRow"
+             style="{% if not discount_amount %}display:none;{% endif %}color:var(--dee-red);">
+          <span class="label" style="color:var(--dee-red);">
+            Giảm giá (<span id="discountCodeLabel">{{ voucher_code }}</span>)
+          </span>
+          <span id="discountAmountDisplay">
+            {% if discount_amount %}-{{ discount_amount|vnd }}{% endif %}
+          </span>
+        </div>
+        <div class="co-total-row">
+          <span class="label">Phí vận chuyển</span>
+          <span class="dash">—</span>
+        </div>
+      </div>
+
+      <!-- Grand total -->
+      <div style="padding:14px 16px;">
+        <div class="co-grand-row">
+          <span class="gl">Tổng cộng</span>
+          <div class="gr">
+            <span class="currency">VND</span>
+            <span class="amount" id="grandTotalDisplay">{{ final_total|default:total|vnd }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Phương thức thanh toán ═══ -->
+      <div style="padding:0 16px 16px;">
+        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:10px;">Phương thức thanh toán</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+
+          <!-- COD ← MỚI -->
+          <label class="co-pay-label active" id="lbl-cod" onclick="selectPayment('cod')">
+            <input type="radio" name="payment_choice" value="cod" id="pay-cod" checked>
+            <span style="font-size:18px;">🚚</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#111;">Thanh toán khi nhận hàng</div>
+              <div style="font-size:11px;color:#888;">(COD)</div>
+            </div>
+          </label>
+
+          <!-- SePay -->
+          <label class="co-pay-label" id="lbl-sepay" onclick="selectPayment('sepay')">
+            <input type="radio" name="payment_choice" value="sepay" id="pay-sepay">
+            <img src="https://sepay.vn/assets/img/logo-sepay-main.png" alt="SePay"
+                 style="height:22px;" onerror="this.style.display='none'">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#111;">SePay</div>
+              <div style="font-size:11px;color:#888;">(QR, thẻ ATM, Visa/Master)</div>
+            </div>
+          </label>
+
+          <!-- MoMo -->
+          <label class="co-pay-label" id="lbl-momo" onclick="selectPayment('momo')">
+            <input type="radio" name="payment_choice" value="momo" id="pay-momo">
+            <span style="font-size:18px;">📱</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#111;">Ví MoMo</div>
+            </div>
+          </label>
+
+        </div>
+
+        <button type="button" id="btnPay"
+                style="margin-top:14px;display:block;width:100%;padding:13px;background:var(--dee-red);color:white;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:opacity .2s;"
+                onclick="submitPayment()">
+          ĐẶT HÀNG
+        </button>
+      </div>
+
+    </div><!-- /summary -->
+  </div><!-- /co-layout -->
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Province / District API ── */
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Network error');
+  return r.json();
+}
+
+document.addEventListener('DOMContentLoaded', async function () {
+  const provSel = document.getElementById('province_select');
+  const distSel = document.getElementById('district_select');
+  try {
+    const provs = await fetchJSON('https://provinces.open-api.vn/api/?depth=1');
+    provs.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.code; o.text = p.name;
+      provSel.appendChild(o);
+    });
+    provSel.addEventListener('change', async function () {
+      distSel.innerHTML = '<option value="">Quận / huyện</option>';
+      if (!this.value) return;
+      const data = await fetchJSON('https://provinces.open-api.vn/api/p/' + this.value + '?depth=2');
+      (data.districts || []).forEach(d => {
+        const o = document.createElement('option');
+        o.value = d.code; o.text = d.name;
+        distSel.appendChild(o);
+      });
+    });
+  } catch (e) {
+    console.warn('Address API unavailable', e);
+  }
+});
+
+/* ── Voucher AJAX ── */
+const APPLY_URL  = "{% url 'cart:apply_voucher' %}";
+const REMOVE_URL = "{% url 'cart:remove_voucher' %}";
+const CSRF       = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+function fmtVnd(n) {
+  return parseInt(n).toLocaleString('vi-VN') + ' ₫';
+}
+
+async function applyCoupon() {
+  const input = document.getElementById('couponInput');
+  const errEl = document.getElementById('couponError');
+  const btnEl = document.getElementById('btnApply');
+  const code  = input.value.trim().toUpperCase();
+
+  if (!code) { showError('Vui lòng nhập mã voucher.'); return; }
+
+  btnEl.disabled = true;
+  btnEl.textContent = '...';
+  errEl.style.display = 'none';
+
+  try {
+    const res  = await fetch(APPLY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+      body: `code=${encodeURIComponent(code)}`,
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('discountLabel').textContent = data.description || ('Mã: ' + data.code);
+      document.getElementById('discountBadge').style.display = 'inline-flex';
+      document.getElementById('couponInputRow').style.display = 'none';
+      document.getElementById('discountCodeLabel').textContent = data.code;
+      document.getElementById('discountAmountDisplay').textContent = '-' + fmtVnd(data.discount_amount);
+      document.getElementById('discountRow').style.display = 'flex';
+      document.getElementById('grandTotalDisplay').textContent = fmtVnd(data.final_total);
+    } else {
+      showError(data.error || 'Mã không hợp lệ.');
+    }
+  } catch {
+    showError('Lỗi kết nối. Vui lòng thử lại.');
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = 'Sử dụng';
+  }
+}
+
+async function removeCoupon() {
+  try {
+    await fetch(REMOVE_URL, { method: 'POST', headers: { 'X-CSRFToken': CSRF } });
+  } catch { /* ignore */ }
+  document.getElementById('discountBadge').style.display  = 'none';
+  document.getElementById('discountRow').style.display    = 'none';
+  document.getElementById('couponInputRow').style.display = 'flex';
+  document.getElementById('couponInput').value            = '';
+  document.getElementById('couponError').style.display    = 'none';
+  document.getElementById('grandTotalDisplay').textContent =
+    document.getElementById('subtotalDisplay').textContent;
+}
+
+function showError(msg) {
+  const el = document.getElementById('couponError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+/* ── Payment method selection ── */
+/* URL map đầy đủ 3 phương thức */
+const PAYMENT_URLS = {
+  cod:   "{% url 'cart:cod_checkout' %}",   /* ← MỚI */
+  sepay: "{% url 'cart:sepay_checkout' %}",
+  momo:  "{% url 'cart:checkout' %}",
+};
+
+function selectPayment(method) {
+  ['cod', 'sepay', 'momo'].forEach(m => {
+    const lbl = document.getElementById('lbl-' + m);
+    if (lbl) lbl.classList.toggle('active', m === method);
+  });
+  const radio = document.getElementById('pay-' + method);
+  if (radio) radio.checked = true;
+}
+
+function submitPayment() {
+  const selected = document.querySelector('input[name="payment_choice"]:checked');
+  if (!selected) {
+    alert('Vui lòng chọn phương thức thanh toán.');
+    return;
+  }
+
+  const form = document.getElementById('checkoutForm');
+
+  /* Validate required fields */
+  const required = ['full_name', 'email', 'phone', 'address'];
+  let valid = true;
+  required.forEach(name => {
+    const el = form.querySelector(`[name="${name}"]`);
+    if (el && !el.value.trim()) {
+      el.classList.add('error');
+      valid = false;
+    } else if (el) {
+      el.classList.remove('error');
+    }
+  });
+
+  if (!valid) {
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  /* Disable nút tránh double-submit */
+  const btn = document.getElementById('btnPay');
+  btn.disabled = true;
+  btn.textContent = 'Đang xử lý...';
+
+  form.action = PAYMENT_URLS[selected.value] || PAYMENT_URLS.cod;
+  form.submit();
+}
+
+/* Xóa class error khi user gõ */
+document.getElementById('checkoutForm').querySelectorAll('.co-input').forEach(el => {
+  el.addEventListener('input', () => el.classList.remove('error'));
+});
+
+/* Mặc định chọn COD */
+selectPayment('cod');
+</script>
+{% endblock %}
