@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     'apps.products.apps.ProductsConfig',
     'apps.cart.apps.CartConfig',
     'apps.accounts.apps.AccountsConfig',
+        'dashboard',
+
 ]
 
 # ====================== MIDDLEWARE ======================
@@ -58,18 +60,18 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
+        'APP_DIRS': False,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-
-                # custom cart
                 'apps.cart.context_processors.cart_count',
-
-                # navigation data (categories & brands)
                 'apps.products.context_processors.navigation_data',
+            ],
+            'loaders': [
+                'django.template.loaders.filesystem.Loader',
+                'django.template.loaders.app_directories.Loader',
             ],
         },
     },

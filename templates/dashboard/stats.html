@@ -1,0 +1,180 @@
+{% extends "admin/base_site.html" %}
+{% block title %}Thống kê doanh số{% endblock %}
+
+{% block content %}
+<div style="max-width:1280px;margin:0 auto;padding:2rem 1rem;font-family:sans-serif">
+
+  <!-- Tiêu đề + Bộ lọc -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:2rem">
+    <div>
+      <h1 style="font-size:1.5rem;font-weight:700;color:#0f172a;margin:0">📊 Thống kê doanh số</h1>
+      <p style="font-size:.8rem;color:#94a3b8;margin:.3rem 0 0">{{ start_date }} → {{ today }}</p>
+    </div>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+      <a href="?period=7d"  class="pbtn{% if period == '7d'  %} pbtn-a{% endif %}">7 ngày</a>
+      <a href="?period=30d" class="pbtn{% if period == '30d' %} pbtn-a{% endif %}">30 ngày</a>
+      <a href="?period=90d" class="pbtn{% if period == '90d' %} pbtn-a{% endif %}">90 ngày</a>
+      <a href="?period=1y"  class="pbtn{% if period == '1y'  %} pbtn-a{% endif %}">1 năm</a>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem">
+    <div class="kcard" style="border-top:3px solid #4f46e5">
+      <div class="klabel">💰 DOANH THU</div>
+      <div class="kval" style="color:#4f46e5">{{ total_revenue_fmt }}đ</div>
+      <div class="ksub" style="color:{% if revenue_growth >= 0 %}#16a34a{% else %}#dc2626{% endif %}">
+        {% if revenue_growth >= 0 %}▲{% else %}▼{% endif %} {{ revenue_growth }}% so kỳ trước
+      </div>
+    </div>
+    <div class="kcard" style="border-top:3px solid #0891b2">
+      <div class="klabel">📦 TỔNG ĐƠN HÀNG</div>
+      <div class="kval" style="color:#0891b2">{{ total_orders }}</div>
+      <div class="ksub">{{ done_orders }} đơn thành công</div>
+    </div>
+    <div class="kcard" style="border-top:3px solid #7c3aed">
+      <div class="klabel">🧾 GIÁ TRỊ TB/ĐƠN</div>
+      <div class="kval" style="color:#7c3aed">{{ avg_order_value_fmt }}đ</div>
+    </div>
+    <div class="kcard" style="border-top:3px solid #d97706">
+      <div class="klabel">👥 KHÁCH HÀNG</div>
+      <div class="kval" style="color:#d97706">{{ total_customers }}</div>
+    </div>
+    <div class="kcard" style="border-top:3px solid #e11d48">
+      <div class="klabel">🎟️ TỔNG GIẢM GIÁ</div>
+      <div class="kval" style="color:#e11d48">{{ total_discount_fmt }}đ</div>
+    </div>
+  </div>
+
+  <!-- Biểu đồ doanh thu -->
+  <div class="box" style="margin-bottom:1.5rem">
+    <h2 class="boxtitle">Doanh thu theo ngày</h2>
+    <canvas id="revenueChart" height="70"></canvas>
+  </div>
+
+  <!-- Hàng 2: Trạng thái + Thanh toán + Top sản phẩm -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:1.2rem;margin-bottom:1.5rem">
+    <div class="box">
+      <h2 class="boxtitle">Trạng thái đơn</h2>
+      <canvas id="statusChart" height="200"></canvas>
+    </div>
+    <div class="box">
+      <h2 class="boxtitle">Phương thức TT</h2>
+      <canvas id="paymentChart" height="200"></canvas>
+    </div>
+    <div class="box">
+      <h2 class="boxtitle">🏆 Top sản phẩm bán chạy</h2>
+      {% for p in top_products %}
+      <div style="margin-bottom:.8rem">
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:.2rem">
+          <span style="font-weight:500;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">
+            {{ forloop.counter }}. {{ p.product_name }}
+          </span>
+          <span style="color:#4f46e5;font-weight:700;white-space:nowrap">{{ p.total_qty }} đôi</span>
+        </div>
+        <div style="background:#e0e7ff;border-radius:99px;height:6px">
+          <div style="background:#4f46e5;border-radius:99px;height:6px;width:{% widthratio p.total_qty max_qty 100 %}%"></div>
+        </div>
+        <div style="font-size:.7rem;color:#64748b;margin-top:.15rem">{{ p.total_rev_fmt }}đ</div>
+      </div>
+      {% empty %}
+        <p style="color:#94a3b8;text-align:center;padding:2rem 0;font-size:.85rem">Chưa có dữ liệu</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Đơn hàng gần nhất -->
+  <div class="box">
+    <h2 class="boxtitle">🕐 Đơn hàng gần nhất</h2>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:.82rem">
+        <thead>
+          <tr style="border-bottom:2px solid #f1f5f9">
+            <th class="th">Mã đơn</th>
+            <th class="th">Khách hàng</th>
+            <th class="th">Ngày đặt</th>
+            <th class="th" style="text-align:right">Tổng tiền</th>
+            <th class="th" style="text-align:center">Trạng thái</th>
+            <th class="th" style="text-align:center">Thanh toán</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr style="border-bottom:1px solid #f8fafc">
+            <td class="td" style="font-weight:600;color:#4f46e5">{{ order.code }}</td>
+<td class="td">{{ order.full_name }}</td>
+            <td class="td" style="color:#64748b">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+            <td class="td" style="text-align:right;font-weight:600">{{ order.total_amount_fmt }}đ</td>
+            <td class="td" style="text-align:center">
+              {% if order.status == 'paid' %}<span class="badge" style="background:#dcfce7;color:#16a34a">Đã TT</span>
+              {% elif order.status == 'confirmed' %}<span class="badge" style="background:#dbeafe;color:#1d4ed8">Đã XN</span>
+              {% elif order.status == 'pending' %}<span class="badge" style="background:#fef9c3;color:#a16207">Chờ TT</span>
+              {% elif order.status == 'cancelled' %}<span class="badge" style="background:#fee2e2;color:#dc2626">Đã hủy</span>
+              {% else %}<span class="badge" style="background:#f1f5f9;color:#64748b">{{ order.status }}</span>{% endif %}
+            </td>
+            <td class="td" style="text-align:center">
+              {% if order.payment_method == 'momo' %}<span class="badge" style="background:#fce7f3;color:#9d174d">MoMo</span>
+              {% elif order.payment_method == 'sepay' %}<span class="badge" style="background:#ede9fe;color:#5b21b6">SePay</span>
+              {% else %}<span class="badge" style="background:#f0fdf4;color:#15803d">COD</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="padding:2rem;text-align:center;color:#94a3b8">Chưa có đơn hàng</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<style>
+.pbtn { padding:.4rem 1rem;border-radius:.5rem;font-size:.82rem;font-weight:500;border:1px solid #e2e8f0;background:#fff;color:#475569;text-decoration:none }
+.pbtn-a { background:#4f46e5;color:#fff;border-color:#4f46e5 }
+.kcard { background:#fff;border-radius:1rem;padding:1.2rem 1.4rem;box-shadow:0 1px 4px rgba(0,0,0,.07) }
+.klabel { font-size:.75rem;color:#64748b;margin-bottom:.4rem }
+.kval { font-size:1.5rem;font-weight:700;margin-bottom:.3rem }
+.ksub { font-size:.72rem;color:#94a3b8 }
+.box { background:#fff;border-radius:1rem;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07) }
+.boxtitle { font-size:.95rem;font-weight:600;color:#0f172a;margin:0 0 1rem }
+.th { text-align:left;padding:.6rem .8rem;color:#64748b;font-weight:600 }
+.td { padding:.6rem .8rem }
+.badge { padding:.2rem .6rem;border-radius:99px;font-size:.72rem;font-weight:600 }
+@media(max-width:768px){
+  div[style*="grid-template-columns:1fr 1fr 1.5fr"]{grid-template-columns:1fr!important}
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+new Chart(document.getElementById('revenueChart'), {
+  type: 'line',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: [
+      { label:'Doanh thu', data:{{ chart_revenue|safe }}, borderColor:'#4f46e5', backgroundColor:'rgba(79,70,229,.07)', fill:true, tension:0.4, pointRadius:4, yAxisID:'y' },
+      { label:'Số đơn', data:{{ chart_orders|safe }}, borderColor:'#0891b2', backgroundColor:'transparent', tension:0.4, pointRadius:3, borderDash:[4,3], yAxisID:'y1' }
+    ]
+  },
+  options: {
+    responsive:true, interaction:{mode:'index',intersect:false},
+    plugins: { legend:{position:'top'}, tooltip:{callbacks:{label:ctx=>ctx.datasetIndex===0?' '+new Intl.NumberFormat('vi-VN').format(ctx.raw)+'đ':' '+ctx.raw+' đơn'}} },
+    scales: {
+      y:  {position:'left',  ticks:{callback:v=>(v/1e6).toFixed(1)+'M',font:{size:10}}, grid:{color:'#f1f5f9'}},
+      y1: {position:'right', ticks:{font:{size:10}}, grid:{display:false}},
+      x:  {grid:{display:false}, ticks:{font:{size:10}}}
+    }
+  }
+});
+new Chart(document.getElementById('statusChart'), {
+  type:'doughnut',
+  data:{ labels:{{ status_labels|safe }}, datasets:[{data:{{ status_counts|safe }}, backgroundColor:['#4f46e5','#0891b2','#10b981','#ef4444','#94a3b8'], borderWidth:0}] },
+  options:{ responsive:true, plugins:{legend:{position:'bottom',labels:{padding:10,font:{size:11}}}}, cutout:'60%' }
+});
+new Chart(document.getElementById('paymentChart'), {
+  type:'doughnut',
+  data:{ labels:{{ payment_labels|safe }}, datasets:[{data:{{ payment_counts|safe }}, backgroundColor:['#e11d48','#7c3aed','#16a34a'], borderWidth:0}] },
+  options:{ responsive:true, plugins:{legend:{position:'bottom',labels:{padding:10,font:{size:11}}}}, cutout:'60%' }
+});
+</script>
+{% endblock %}

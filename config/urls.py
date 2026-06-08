@@ -11,6 +11,8 @@ urlpatterns = [
     path("accounts/", include(("apps.accounts.urls", "accounts"), namespace="accounts")),
     path('', product_views.landing, name='landing'),
     path('products/', include('apps.products.urls')),
+    path('dashboard/', include('dashboard.urls', namespace='dashboard')),
+
 
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

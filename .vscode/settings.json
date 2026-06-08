@@ -2,4 +2,8 @@
 	"workbench.browser.openLocalhostLinks": true,
 	"python.analysis.typeCheckingMode": "standard",
 	"biome.enabled": false,
+	  "html.validate.scripts": false,
+    "html.validate.styles": false,
+    "javascript.validate.enable": false,
+    "css.validate": false
 }
